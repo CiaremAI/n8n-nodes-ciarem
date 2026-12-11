@@ -1,0 +1,18 @@
+{
+	"node": "@ciarem/n8n-nodes-ciarem.ciarem",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Communication", "Sales"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://github.com/CiaremAI/n8n-nodes-ciarem?tab=readme-ov-file#credentials"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/CiaremAI/n8n-nodes-ciarem?tab=readme-ov-file"
+			}
+		]
+	}
+}
