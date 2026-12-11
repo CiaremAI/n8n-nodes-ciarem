@@ -223,7 +223,7 @@ export class CiaremTrigger implements INodeType {
 					if (code === 'endpoint_limit_reached') {
 						throw new NodeOperationError(
 							this.getNode(),
-							'This Ciarem organization already has the maximum of 10 webhooks',
+							'This Ciarem organization already has the maximum number of webhooks',
 							{
 								description:
 									'Each active workflow with a Ciarem Trigger uses one. In Ciarem, open Settings > Webhooks and delete the ones you no longer need.',

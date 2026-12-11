@@ -8,6 +8,7 @@ Ciarem is a customer messaging CRM with a shared inbox for WhatsApp, Instagram, 
 
 [Installation](#installation)
 [Operations](#operations)
+[Trigger](#trigger)
 [Usage](#usage)
 [Credentials](#credentials)
 [Compatibility](#compatibility)
@@ -45,6 +46,16 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 - Send: send an approved template to a contact or to a phone number.
 
 Records are picked from a list or by ID. Read operations return a short version of each record by default; turn **Simplify** off to get every field.
+
+## Trigger
+
+The **Ciarem Trigger** node starts a workflow when something happens in Ciarem: a message arrives, a contact is created or changes stage, a conversation is assigned or closed, a WhatsApp form (Flow) is completed, and more. Choose the events in **Events**, or **All Events** to also receive ones added to Ciarem later.
+
+When the workflow is activated, the node registers a webhook in Ciarem, and it removes it when the workflow is deactivated. Every request is checked against Ciarem's signature.
+
+- Ciarem only sends to public HTTPS addresses. On a self-hosted n8n, set `WEBHOOK_URL` to the public HTTPS address of your instance.
+- Each active workflow with a Ciarem Trigger uses one of your organization's webhooks. If you reach the limit, remove unused ones in Ciarem under **Settings > Webhooks**.
+- **Message Received** carries the conversation and contact IDs. Use **Message > Get Many** with the conversation ID to read the message.
 
 ## Usage
 
