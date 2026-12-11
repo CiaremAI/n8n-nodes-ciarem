@@ -1,5 +1,6 @@
 import type {
 	IDataObject,
+	IExecuteSingleFunctions,
 	ILoadOptionsFunctions,
 	INodeListSearchResult,
 	INodePropertyOptions,
@@ -9,8 +10,11 @@ export const BASE_URL = 'https://api.ciarem.ai/v1';
 
 type ListBody = { items: IDataObject[]; next_cursor: string | null };
 
+// Lists are read both while filling in the node and while it runs.
+type Caller = ILoadOptionsFunctions | IExecuteSingleFunctions;
+
 async function list(
-	this: ILoadOptionsFunctions,
+	this: Caller,
 	url: string,
 	qs: IDataObject = {},
 ): Promise<ListBody> {
@@ -23,8 +27,8 @@ async function list(
 	})) as ListBody;
 }
 
-/** Every page of a short, organization-configured list (members, stages, numbers). */
-async function listAll(this: ILoadOptionsFunctions, url: string): Promise<IDataObject[]> {
+/** Every page of a short, organization-configured list (members, stages, properties). */
+export async function listAll(this: Caller, url: string): Promise<IDataObject[]> {
 	const items: IDataObject[] = [];
 	let cursor: string | undefined;
 	do {
@@ -128,7 +132,20 @@ async function members(this: ILoadOptionsFunctions): Promise<IDataObject[]> {
 const memberName = (member: IDataObject): string =>
 	text(member.name) || text(member.email) || text(member.id);
 
+// File properties take an upload, which the node does not send.
+const FILE_KINDS = ['FILE', 'MULTI_FILE'];
+
 export const loadOptions = {
+	async getContactProperties(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+		return (await listAll.call(this, '/properties'))
+			.filter((property) => !property.archived_at && !FILE_KINDS.includes(text(property.kind)))
+			.map((property) => ({
+				name: text(property.label),
+				value: text(property.key),
+				description: text(property.description) || undefined,
+			}));
+	},
+
 	async getMembers(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 		return (await members.call(this)).map((member) => ({
 			name: memberName(member),

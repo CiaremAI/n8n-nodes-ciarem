@@ -21,11 +21,11 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 
 **Contact**
 
-- Create: add a contact.
+- Create: add a contact, including its custom properties.
 - Delete: delete a contact permanently.
 - Get: get a single contact.
 - Get Many: list contacts, with a search by name, email or phone and filters for country, origin, funnel stage, owner and creation date.
-- Update: change fields of a contact.
+- Update: change fields of a contact, including its custom properties.
 
 **Conversation**
 

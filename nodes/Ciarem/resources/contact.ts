@@ -5,6 +5,7 @@ import {
 	simplifyOutput,
 	simplifyProperty,
 } from '../shared/output';
+import { customPropertiesField, sendCustomProperties } from '../shared/properties';
 
 const resource = ['contact'];
 const show = (...operation: string[]) => ({ resource, operation });
@@ -157,6 +158,7 @@ export const contactDescription: INodeProperties[] = [
 				description: 'Create a new contact',
 				routing: {
 					request: { method: 'POST', url: '/contacts' },
+					send: { preSend: [sendCustomProperties] },
 					output: { postReceive: [simplifyOutput(SIMPLE_FIELDS)] },
 				},
 			},
@@ -200,6 +202,7 @@ export const contactDescription: INodeProperties[] = [
 				description: 'Change fields of a contact',
 				routing: {
 					request: { method: 'PATCH' },
+					send: { preSend: [sendCustomProperties] },
 					output: { postReceive: [simplifyOutput(SIMPLE_FIELDS)] },
 				},
 			},
@@ -258,6 +261,8 @@ export const contactDescription: INodeProperties[] = [
 		displayOptions: { show: show('update') },
 		options: [...nameAndContact(body), ...otherFields].sort(byName),
 	},
+
+	customPropertiesField({ show: show('create', 'update') }),
 
 	// Get Many
 	...listProperties(show('getAll'), 200),
