@@ -8,6 +8,7 @@ Ciarem is a customer messaging CRM with a shared inbox for WhatsApp, Instagram, 
 
 [Installation](#installation)
 [Operations](#operations)
+[Usage](#usage)
 [Credentials](#credentials)
 [Compatibility](#compatibility)
 [Resources](#resources)
@@ -20,10 +21,44 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 
 **Contact**
 
-- Get: get a single contact by ID.
-- Get Many: list contacts, with an optional search by name, email or phone.
+- Create: add a contact.
+- Delete: delete a contact permanently.
+- Get: get a single contact.
+- Get Many: list contacts, with a search by name, email or phone and filters for country, origin, funnel stage, owner and creation date.
+- Update: change fields of a contact.
 
-More operations are on the way.
+**Conversation**
+
+- Assign: assign a conversation to a member, and choose whether the AI keeps answering.
+- Get: get a single conversation.
+- Get Many: list conversations, most recent first, filtered by status, assignee or contact.
+- Unassign: remove the member a conversation is assigned to.
+
+**Message**
+
+- Get Many: get the messages of a conversation.
+
+**WhatsApp Template**
+
+- Get: get a single template.
+- Get Many: list templates, filtered by status, category, language or name.
+- Send: send an approved template to a contact or to a phone number.
+
+Records are picked from a list or by ID. Read operations return a short version of each record by default; turn **Simplify** off to get every field.
+
+## Usage
+
+**Add a lead and welcome them on WhatsApp**
+
+1. Add a **Ciarem** node with **Contact > Create** and map the name and phone from your form or CRM.
+2. Add a second **Ciarem** node with **WhatsApp Template > Send**. Choose the template, set **Send To** to **Contact**, switch the contact to **By ID** and use the ID from the first node.
+3. Under **Variables**, fill in the values the template asks for.
+
+Sending a template is charged to your WhatsApp balance. The message is queued when the node finishes: its output is the broadcast, whose counts start at zero.
+
+**Review open conversations**
+
+Add a **Ciarem** node with **Conversation > Get Many**, filter **Status** to **Open**, and follow it with **Message > Get Many** using the conversation ID to read each thread.
 
 ## Credentials
 
