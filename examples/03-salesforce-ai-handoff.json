@@ -1,0 +1,297 @@
+{
+  "name": "Ciarem · Salesforce: the AI qualifies, your sales team closes",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "note-0024-4c2a-9a7e-000000000024",
+      "name": "Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -360
+      ],
+      "parameters": {
+        "content": "## The AI qualifies, your sales team closes\n**Ciarem + Salesforce + Slack.** When Ciarem's AI hands a conversation to people (**Conversation AI Handoff**), n8n creates or updates the **Salesforce lead** with the AI's summary of the chat, opens a follow-up **task**, assigns the WhatsApp conversation to the salesperson, leaves an internal note with the Salesforce link and pings **Slack**.\n\n**Before you start:** Salesforce and Slack credentials. Each salesperson signs in to Ciarem with the same email they use in Salesforce.\n\n**Native in Ciarem:** who gets the chat after a handoff can also be set with transfer rules; the AI handoff summary already shows in the inbox. n8n adds Salesforce and Slack.",
+        "width": 780,
+        "height": 280
+      }
+    },
+    {
+      "id": "tr-0025-4c2a-9a7e-000000000025",
+      "name": "AI handed off",
+      "type": "@ciarem/n8n-nodes-ciarem.ciaremTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "wh-0026-4c2a-9a7e-000000000026",
+      "parameters": {
+        "events": [
+          "conversation.ai_handoff"
+        ]
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0027-4c2a-9a7e-000000000027",
+      "name": "Get conversation (AI summary)",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "resource": "conversation",
+        "operation": "get",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.data.conversation_id }}"
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0028-4c2a-9a7e-000000000028",
+      "name": "Get contact",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "resource": "contact",
+        "operation": "get",
+        "contactId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('AI handed off').item.json.data.contact_id }}"
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "n-0029-4c2a-9a7e-000000000029",
+      "name": "Create lead (Salesforce)",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "resource": "lead",
+        "operation": "create",
+        "company": "={{ $json.city ? \"WhatsApp lead · \" + $json.city : \"WhatsApp lead\" }}",
+        "lastname": "={{ $json.last_name || $json.first_name || \"Unknown\" }}",
+        "additionalFields": {
+          "firstname": "={{ $json.first_name }}",
+          "email": "={{ $json.email }}",
+          "phone": "={{ $json.phone }}",
+          "leadSource": "WhatsApp",
+          "description": "={{ $('Get conversation (AI summary)').item.json.summary }}"
+        }
+      }
+    },
+    {
+      "id": "n-0030-4c2a-9a7e-000000000030",
+      "name": "Follow-up task (Salesforce)",
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "resource": "task",
+        "operation": "create",
+        "status": "Not Started",
+        "additionalFields": {
+          "subject": "Follow up the WhatsApp conversation",
+          "whoId": "={{ $json.id }}",
+          "description": "={{ $('Get conversation (AI summary)').item.json.summary }}"
+        }
+      }
+    },
+    {
+      "id": "ci-0031-4c2a-9a7e-000000000031",
+      "name": "Assign to salesperson",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "resource": "conversation",
+        "operation": "assign",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('AI handed off').item.json.data.conversation_id }}"
+        },
+        "memberEmail": "",
+        "keepAi": false,
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0032-4c2a-9a7e-000000000032",
+      "name": "Note with Salesforce link",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "addNote",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('AI handed off').item.json.data.conversation_id }}"
+        },
+        "text": "={{ 'Lead in Salesforce: https://YOUR-DOMAIN.lightning.force.com/' + $('Create lead (Salesforce)').item.json.id }}",
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "n-0033-4c2a-9a7e-000000000033",
+      "name": "Ping #sales",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#sales"
+        },
+        "text": "={{ '🔥 New qualified lead from WhatsApp: ' + $('Get contact').item.json.first_name + '\\n' + $('Get conversation (AI summary)').item.json.summary }}",
+        "otherOptions": {}
+      }
+    }
+  ],
+  "connections": {
+    "AI handed off": {
+      "main": [
+        [
+          {
+            "node": "Get conversation (AI summary)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get conversation (AI summary)": {
+      "main": [
+        [
+          {
+            "node": "Get contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get contact": {
+      "main": [
+        [
+          {
+            "node": "Create lead (Salesforce)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create lead (Salesforce)": {
+      "main": [
+        [
+          {
+            "node": "Follow-up task (Salesforce)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Follow-up task (Salesforce)": {
+      "main": [
+        [
+          {
+            "node": "Assign to salesperson",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assign to salesperson": {
+      "main": [
+        [
+          {
+            "node": "Note with Salesforce link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note with Salesforce link": {
+      "main": [
+        [
+          {
+            "node": "Ping #sales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

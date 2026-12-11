@@ -1,0 +1,429 @@
+{
+  "name": "Ciarem · Shopify: recover abandoned carts on WhatsApp",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "note-0001-4c2a-9a7e-000000000001",
+      "name": "Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -340
+      ],
+      "parameters": {
+        "content": "## Recover abandoned carts on WhatsApp\n**Shopify + Ciarem.** A shopper starts checkout and leaves. One hour later they get a WhatsApp template with their cart, their name and a button that reopens the checkout. Their reply lands in the Ciarem inbox, where the AI or your team closes the sale.\n\n**Before you start**\n- An approved WhatsApp template, e.g. `carrito_abandonado`: body with {{1}} name and {{2}} total, an image header, and a URL button ending in a variable.\n- Contact properties in Ciarem: `last_cart_value`, `last_cart_url`.\n- Shopify credential (the store's Admin API token).\n\n**Native in Ciarem:** the AI answers the replies, and its follow-ups re-engage a shopper who goes quiet inside the 24-hour window.",
+        "width": 760,
+        "height": 300
+      }
+    },
+    {
+      "id": "n-0003-4c2a-9a7e-000000000003",
+      "name": "Checkout started (Shopify)",
+      "type": "n8n-nodes-base.shopifyTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "topic": "checkouts/create"
+      },
+      "webhookId": "wh-0002-4c2a-9a7e-000000000002"
+    },
+    {
+      "id": "n-0004-4c2a-9a7e-000000000004",
+      "name": "Has a phone?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.phone || $json.billing_address?.phone || $json.shipping_address?.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n-0006-4c2a-9a7e-000000000006",
+      "name": "Wait 1 hour",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        -20
+      ],
+      "parameters": {
+        "amount": 1,
+        "unit": "hours"
+      },
+      "webhookId": "wait-0005-4c2a-9a7e-000000000005"
+    },
+    {
+      "id": "n-0007-4c2a-9a7e-000000000007",
+      "name": "Still not paid? (Shopify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        -20
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://YOUR-STORE.myshopify.com/admin/api/2025-01/checkouts/{{ $('Checkout started (Shopify)').item.json.token }}.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {}
+      },
+      "notes": "Re-reads the checkout. Use the Shopify credential.",
+      "notesInFlow": true
+    },
+    {
+      "id": "n-0008-4c2a-9a7e-000000000008",
+      "name": "Checkout still open?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        -20
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.checkout?.completed_at }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ci-0009-4c2a-9a7e-000000000009",
+      "name": "Find contact by phone",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        -40
+      ],
+      "parameters": {
+        "resource": "contact",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 1,
+        "q": "",
+        "filters": {
+          "phone": "={{ $('Checkout started (Shopify)').item.json.phone || $('Checkout started (Shopify)').item.json.billing_address?.phone }}"
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n-0010-4c2a-9a7e-000000000010",
+      "name": "Already in Ciarem?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        -40
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ci-0011-4c2a-9a7e-000000000011",
+      "name": "Create contact",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        120
+      ],
+      "parameters": {
+        "resource": "contact",
+        "operation": "create",
+        "firstName": "={{ $('Checkout started (Shopify)').item.json.customer?.first_name || $('Checkout started (Shopify)').item.json.billing_address?.first_name }}",
+        "lastName": "={{ $('Checkout started (Shopify)').item.json.customer?.last_name || '' }}",
+        "email": "={{ $('Checkout started (Shopify)').item.json.email }}",
+        "phone": "={{ $('Checkout started (Shopify)').item.json.phone || $('Checkout started (Shopify)').item.json.billing_address?.phone }}",
+        "additionalFields": {
+          "origin": "WEB"
+        },
+        "customProperties": {
+          "property": []
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0012-4c2a-9a7e-000000000012",
+      "name": "Save cart on contact",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        -40
+      ],
+      "parameters": {
+        "resource": "contact",
+        "operation": "update",
+        "contactId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "updateFields": {},
+        "customProperties": {
+          "property": [
+            {
+              "key": "last_cart_value",
+              "value": "={{ $('Checkout started (Shopify)').item.json.total_price }}"
+            },
+            {
+              "key": "last_cart_url",
+              "value": "={{ $('Checkout started (Shopify)').item.json.abandoned_checkout_url }}"
+            }
+          ]
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0013-4c2a-9a7e-000000000013",
+      "name": "Send cart reminder (template)",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        1980,
+        -40
+      ],
+      "parameters": {
+        "resource": "template",
+        "operation": "send",
+        "templateId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sendTo": "contact",
+        "recipientContactId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "variables": {
+          "variable": [
+            {
+              "name": "1",
+              "value": "={{ $json.first_name }}"
+            },
+            {
+              "name": "2",
+              "value": "={{ $('Checkout started (Shopify)').item.json.total_price + ' ' + $('Checkout started (Shopify)').item.json.currency }}"
+            }
+          ]
+        },
+        "additionalFields": {
+          "headerMediaUrl": "={{ $('Checkout started (Shopify)').item.json.line_items?.[0]?.image_url }}",
+          "urlSuffixes": {
+            "button": [
+              {
+                "name": "0",
+                "value": "={{ $('Checkout started (Shopify)').item.json.abandoned_checkout_url.split('/').slice(-2).join('/') }}"
+              }
+            ]
+          }
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Checkout started (Shopify)": {
+      "main": [
+        [
+          {
+            "node": "Has a phone?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has a phone?": {
+      "main": [
+        [
+          {
+            "node": "Wait 1 hour",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 1 hour": {
+      "main": [
+        [
+          {
+            "node": "Still not paid? (Shopify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still not paid? (Shopify)": {
+      "main": [
+        [
+          {
+            "node": "Checkout still open?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checkout still open?": {
+      "main": [
+        [
+          {
+            "node": "Find contact by phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find contact by phone": {
+      "main": [
+        [
+          {
+            "node": "Already in Ciarem?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already in Ciarem?": {
+      "main": [
+        [
+          {
+            "node": "Save cart on contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create contact": {
+      "main": [
+        [
+          {
+            "node": "Save cart on contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save cart on contact": {
+      "main": [
+        [
+          {
+            "node": "Send cart reminder (template)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

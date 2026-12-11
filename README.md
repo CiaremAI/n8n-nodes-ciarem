@@ -10,6 +10,7 @@ Ciarem is a customer messaging CRM with a shared inbox for WhatsApp, Instagram, 
 [Operations](#operations)
 [Trigger](#trigger)
 [Usage](#usage)
+[Examples](#examples)
 [Credentials](#credentials)
 [Compatibility](#compatibility)
 [Resources](#resources)
@@ -83,6 +84,10 @@ Sending a template is charged to your WhatsApp balance. The message is queued wh
 **Review open conversations**
 
 Add a **Ciarem** node with **Conversation > Get Many**, filter **Status** to **Open**, and follow it with **Message > Get Many** using the conversation ID to read each thread.
+
+## Examples
+
+The [examples](examples/) folder has ready-to-import workflows: abandoned carts and order updates with Shopify, Salesforce leads from AI handoffs, Calendly bookings, Stripe payments, Typeform leads qualified with a WhatsApp form, Slack alerts, and an AI agent that uses the Ciarem node as its tools. It also lists what Ciarem already does without n8n.
 
 ## Credentials
 

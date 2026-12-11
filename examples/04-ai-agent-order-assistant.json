@@ -1,0 +1,368 @@
+{
+  "name": "Ciarem · AI agent: order-status assistant with Ciarem and Shopify tools",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "note-0034-4c2a-9a7e-000000000034",
+      "name": "Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -400
+      ],
+      "parameters": {
+        "content": "## An AI agent that answers order questions\n**Ciarem tools + Shopify tool + OpenAI.** For conversations you hand to this workflow (tag them *order-bot*), an n8n AI agent reads the customer's message, looks up their order in **Shopify**, and answers with the **Ciarem tools**: a text reply, quick-reply buttons, a WhatsApp form, or a handoff to the *Support* team.\n\nThe Ciarem node is an AI tool out of the box: every operation can be given to an agent.\n\n**Before you start:** OpenAI and Shopify credentials; a *Support* team in Ciarem. Pause Ciarem's own AI on these conversations so only one assistant answers.\n\n**Native in Ciarem:** most stores don't need this: sync products to a Ciarem catalog and Ciarem's own AI answers product and order questions. Use this recipe when the answers live in another system.",
+        "width": 820,
+        "height": 300
+      }
+    },
+    {
+      "id": "tr-0035-4c2a-9a7e-000000000035",
+      "name": "Message received",
+      "type": "@ciarem/n8n-nodes-ciarem.ciaremTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "wh-0036-4c2a-9a7e-000000000036",
+      "parameters": {
+        "events": [
+          "messages.inbound"
+        ]
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0037-4c2a-9a7e-000000000037",
+      "name": "Get conversation",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "resource": "conversation",
+        "operation": "get",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.data.conversation_id }}"
+        },
+        "simplify": false
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "n-0038-4c2a-9a7e-000000000038",
+      "name": "Handled by this bot?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.handled_by }}",
+              "rightValue": "human",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n-0039-4c2a-9a7e-000000000039",
+      "name": "AI agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        700,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Message received').item.json.data.messages.map(m => m.text_body).filter(Boolean).join('\\n') }}",
+        "options": {
+          "systemMessage": "You help customers of our store with their orders over WhatsApp. Look up orders in Shopify by the customer's email or order number. Reply in the customer's language, short and friendly, using the Ciarem tools: send text, or buttons when the customer must choose. If they want a refund or are upset, transfer the conversation to the Support team."
+        }
+      }
+    },
+    {
+      "id": "n-0040-4c2a-9a7e-000000000040",
+      "name": "OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        260
+      ],
+      "parameters": {
+        "model": "gpt-4.1-mini",
+        "options": {}
+      }
+    },
+    {
+      "id": "n-0041-4c2a-9a7e-000000000041",
+      "name": "Memory (per conversation)",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        700,
+        260
+      ],
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Message received').item.json.data.conversation_id }}",
+        "contextWindowLength": 10
+      }
+    },
+    {
+      "id": "n-0042-4c2a-9a7e-000000000042",
+      "name": "Shopify: find orders",
+      "type": "n8n-nodes-base.shopifyTool",
+      "typeVersion": 1,
+      "position": [
+        840,
+        260
+      ],
+      "parameters": {
+        "resource": "order",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 5,
+        "options": {}
+      }
+    },
+    {
+      "id": "tool-0043-4c2a-9a7e-000000000043",
+      "name": "Ciarem: reply",
+      "type": "@ciarem/n8n-nodes-ciarem.ciaremTool",
+      "typeVersion": 1,
+      "position": [
+        980,
+        260
+      ],
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Send a text reply to the customer in this conversation",
+        "resource": "message",
+        "operation": "sendText",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Message received').item.json.data.conversation_id }}"
+        },
+        "text": "={{ $fromAI('text', 'The reply to send to the customer', 'string') }}",
+        "options": {},
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "tool-0044-4c2a-9a7e-000000000044",
+      "name": "Ciarem: buttons",
+      "type": "@ciarem/n8n-nodes-ciarem.ciaremTool",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        260
+      ],
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Ask the customer to pick one of up to three options",
+        "resource": "message",
+        "operation": "sendButtons",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Message received').item.json.data.conversation_id }}"
+        },
+        "body": "={{ $fromAI('question', 'The question above the buttons', 'string') }}",
+        "buttons": {
+          "button": [
+            {
+              "title": "={{ $fromAI('option1', 'First option, up to 20 characters', 'string') }}",
+              "id": "opt1"
+            },
+            {
+              "title": "={{ $fromAI('option2', 'Second option, up to 20 characters', 'string') }}",
+              "id": "opt2"
+            }
+          ]
+        },
+        "options": {},
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "tool-0045-4c2a-9a7e-000000000045",
+      "name": "Ciarem: hand to Support",
+      "type": "@ciarem/n8n-nodes-ciarem.ciaremTool",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        260
+      ],
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Hand the conversation to the Support team",
+        "resource": "conversation",
+        "operation": "transferToTeam",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Message received').item.json.data.conversation_id }}"
+        },
+        "teamId": "",
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Message received": {
+      "main": [
+        [
+          {
+            "node": "Get conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get conversation": {
+      "main": [
+        [
+          {
+            "node": "Handled by this bot?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Handled by this bot?": {
+      "main": [
+        [
+          {
+            "node": "AI agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memory (per conversation)": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shopify: find orders": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ciarem: reply": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ciarem: buttons": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ciarem: hand to Support": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

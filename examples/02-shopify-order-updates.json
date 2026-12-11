@@ -1,0 +1,305 @@
+{
+  "name": "Ciarem · Shopify: order confirmations and shipping updates",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "note-0014-4c2a-9a7e-000000000014",
+      "name": "Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -360
+      ],
+      "parameters": {
+        "content": "## Order confirmations and shipping updates\n**Shopify + Ciarem.** Two flows on one canvas:\n1. **Order paid:** the buyer becomes a *Customer* in your funnel, the order total is saved on the contact, and a confirmation template goes out.\n2. **Order shipped:** a template with a \"Track my order\" button that opens the carrier's page.\n\n**Before you start:** approved templates `pedido_confirmado` and `pedido_enviado` (URL button ending in a variable); a contact property `last_order_total`; a funnel stage *Customer*.\n\n**Native in Ciarem:** a funnel-stage change can start a Ciarem automation (for example a review request a week later) without n8n.",
+        "width": 760,
+        "height": 280
+      }
+    },
+    {
+      "id": "n-0016-4c2a-9a7e-000000000016",
+      "name": "Order paid (Shopify)",
+      "type": "n8n-nodes-base.shopifyTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "topic": "orders/paid"
+      },
+      "webhookId": "wh-0015-4c2a-9a7e-000000000015"
+    },
+    {
+      "id": "ci-0017-4c2a-9a7e-000000000017",
+      "name": "Find buyer",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "resource": "contact",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 1,
+        "q": "",
+        "filters": {
+          "phone": "={{ $json.phone || $json.customer?.phone || $json.billing_address?.phone }}"
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "ci-0018-4c2a-9a7e-000000000018",
+      "name": "Mark as customer",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "resource": "contact",
+        "operation": "update",
+        "contactId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "updateFields": {
+          "funnelStageId": ""
+        },
+        "customProperties": {
+          "property": [
+            {
+              "key": "last_order_total",
+              "value": "={{ $('Order paid (Shopify)').item.json.total_price }}"
+            }
+          ]
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0019-4c2a-9a7e-000000000019",
+      "name": "Send order confirmation",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "resource": "template",
+        "operation": "send",
+        "templateId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sendTo": "contact",
+        "recipientContactId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "variables": {
+          "variable": [
+            {
+              "name": "1",
+              "value": "={{ $json.first_name }}"
+            },
+            {
+              "name": "2",
+              "value": "={{ $('Order paid (Shopify)').item.json.name }}"
+            },
+            {
+              "name": "3",
+              "value": "={{ $('Order paid (Shopify)').item.json.total_price + ' ' + $('Order paid (Shopify)').item.json.currency }}"
+            }
+          ]
+        },
+        "additionalFields": {},
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "n-0021-4c2a-9a7e-000000000021",
+      "name": "Order shipped (Shopify)",
+      "type": "n8n-nodes-base.shopifyTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        260
+      ],
+      "parameters": {
+        "topic": "orders/fulfilled"
+      },
+      "webhookId": "wh-0020-4c2a-9a7e-000000000020"
+    },
+    {
+      "id": "ci-0022-4c2a-9a7e-000000000022",
+      "name": "Find buyer ",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        220,
+        260
+      ],
+      "parameters": {
+        "resource": "contact",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 1,
+        "q": "",
+        "filters": {
+          "phone": "={{ $json.phone || $json.customer?.phone || $json.shipping_address?.phone }}"
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "ci-0023-4c2a-9a7e-000000000023",
+      "name": "Send tracking (template)",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        440,
+        260
+      ],
+      "parameters": {
+        "resource": "template",
+        "operation": "send",
+        "templateId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sendTo": "contact",
+        "recipientContactId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "variables": {
+          "variable": [
+            {
+              "name": "1",
+              "value": "={{ $json.first_name }}"
+            },
+            {
+              "name": "2",
+              "value": "={{ $('Order shipped (Shopify)').item.json.name }}"
+            }
+          ]
+        },
+        "additionalFields": {
+          "urlSuffixes": {
+            "button": [
+              {
+                "name": "0",
+                "value": "={{ $('Order shipped (Shopify)').item.json.fulfillments?.[0]?.tracking_number }}"
+              }
+            ]
+          }
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Order paid (Shopify)": {
+      "main": [
+        [
+          {
+            "node": "Find buyer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find buyer": {
+      "main": [
+        [
+          {
+            "node": "Mark as customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark as customer": {
+      "main": [
+        [
+          {
+            "node": "Send order confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order shipped (Shopify)": {
+      "main": [
+        [
+          {
+            "node": "Find buyer ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find buyer ": {
+      "main": [
+        [
+          {
+            "node": "Send tracking (template)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
