@@ -6,20 +6,26 @@
 #
 # ─── HOW TO RELEASE ────────────────────────────────────────────────────────────
 #
-#   1. Open a pull request that changes "version" in package.json.
-#   2. Merge it. This workflow sees the new version on main and starts.
-#   3. Approve the "npm" deployment in the Actions tab.
+# Merge a pull request. There is nothing else to do.
 #
-# The workflow then publishes to npm, tags the commit with the version and
-# creates the GitHub release. Do not run `npm run release` on your machine:
-# outside CI it pushes a commit and a tag straight to main.
+# Every merge to main that changes what ships in the package (anything under
+# nodes/ or credentials/, or package.json apart from devDependencies) is
+# published to npm, tagged with its version and given a GitHub release.
+# Merges that only touch dev dependencies, CI or docs publish nothing.
 #
-# A version that is already on npm is never published again, so merging other
-# changes to package.json (dependency updates, for example) does nothing here.
+# The version is chosen here, not committed back to the repository:
+#   - if "version" in package.json is higher than the latest version on npm,
+#     that version is published (bump it in a pull request for a minor or
+#     major release);
+#   - otherwise the latest version on npm gets a patch bump.
+# So "version" in package.json is a floor and can lag behind npm. The git tags
+# and the GitHub releases record what was published from which commit.
 #
-# To publish the version that is on main without changing it (the first
-# release, or a retry after a failure), run this workflow by hand from the
-# Actions tab, on main.
+# To publish main as it is (the first release, or a retry after a failure),
+# run this workflow by hand from the Actions tab, on main.
+#
+# Do not run `npm run release` on your machine: outside CI it pushes a commit
+# and a tag straight to main.
 #
 # ─── NPM AUTHENTICATION ────────────────────────────────────────────────────────
 #
@@ -42,6 +48,8 @@ on:
     branches:
       - main
     paths:
+      - 'nodes/**'
+      - 'credentials/**'
       - package.json
   workflow_dispatch:
 
@@ -55,7 +63,7 @@ permissions:
 
 jobs:
   check:
-    name: Check the version
+    name: Decide what to publish
     runs-on: ubuntu-latest
     outputs:
       publish: ${{ steps.version.outputs.publish }}
@@ -66,44 +74,51 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Decide whether to publish
+      - name: Pick the version
         id: version
         env:
           EVENT_NAME: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
         run: |
           name=$(jq -r .name package.json)
-          version=$(jq -r .version package.json)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          repo_version=$(jq -r .version package.json)
 
-          # A push only releases when it changed the version.
+          # A push only releases when it changed something that ships.
           if [ "$EVENT_NAME" = "push" ]; then
             git fetch --quiet --depth=1 origin "$BEFORE"
-            previous=$(git show "$BEFORE:package.json" | jq -r .version)
-            if [ "$previous" = "$version" ]; then
-              echo "Version is still $version: nothing to publish."
+            code=$(git diff --name-only "$BEFORE" HEAD -- nodes credentials)
+            manifest_before=$(git show "$BEFORE:package.json" | jq -S 'del(.devDependencies)')
+            manifest_after=$(jq -S 'del(.devDependencies)' package.json)
+            if [ -z "$code" ] && [ "$manifest_before" = "$manifest_after" ]; then
+              echo "Nothing that ships in the package changed: not publishing."
               echo "publish=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
           fi
 
-          # Empty when the package or this version is not on npm.
-          published=$(npm view "$name@$version" version 2>/dev/null || true)
-          if [ -n "$published" ]; then
-            echo "$name@$version is already on npm: nothing to publish."
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "$name@$version is not on npm: publishing."
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          fi
+          # Empty when the package has never been published.
+          latest=$(npm view "$name" version 2>/dev/null || true)
+
+          # The version in package.json when it is ahead of npm, otherwise a
+          # patch bump of the latest version on npm.
+          version=$(node -e '
+            const [repo, latest] = process.argv.slice(1);
+            const parse = (v) => v.split(".").map(Number);
+            const [a, b] = [parse(repo), parse(latest || "0.0.0")];
+            const ahead = a[0] !== b[0] ? a[0] > b[0] : a[1] !== b[1] ? a[1] > b[1] : a[2] > b[2];
+            console.log(!latest || ahead ? repo : [b[0], b[1], b[2] + 1].join("."));
+          ' "$repo_version" "$latest")
+
+          echo "package.json: $repo_version, npm: ${latest:-not published}, publishing: $version"
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
   publish:
     name: Publish to npm
     needs: check
     if: needs.check.outputs.publish == 'true'
     runs-on: ubuntu-latest
-    # Publishing waits for an approval and only runs from main; both are set
-    # on the "npm" environment in the repository settings.
+    # The "npm" environment only accepts runs from main (repository settings).
     environment: npm
 
     permissions:
@@ -124,6 +139,11 @@ jobs:
 
       - name: Install dependencies
         run: 'npm ci'
+
+      - name: Set the version
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
 
       - name: Release
         # In CI, `npm run release` lints, builds and publishes with provenance.
