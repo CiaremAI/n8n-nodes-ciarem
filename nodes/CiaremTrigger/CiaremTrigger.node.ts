@@ -178,11 +178,6 @@ export class CiaremTrigger implements INodeType {
 						value: 'conversation.tagged',
 					},
 					{
-						name: 'Conversation Unassigned',
-						value: 'conversation.unassigned',
-						description: 'The conversation lost its assignee',
-					},
-					{
 						name: 'Conversation Untagged',
 						value: 'conversation.untagged',
 					},
@@ -194,13 +189,8 @@ export class CiaremTrigger implements INodeType {
 					{
 						name: 'Message Received',
 						value: 'messages.inbound',
-						description: 'A contact sent a message. The event includes the message itself.',
-					},
-					{
-						name: 'Message Sent',
-						value: 'messages.outbound',
 						description:
-							'A message went out to the contact, from the team, the AI, a template or the API',
+							'A contact sent a message. The event carries the conversation and contact IDs; read the text with Message > Get Many.',
 					},
 					{
 						name: 'WhatsApp Flow Completed',

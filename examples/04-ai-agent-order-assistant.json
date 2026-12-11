@@ -100,29 +100,57 @@
       }
     },
     {
-      "id": "n-0039-4c2a-9a7e-000000000039",
+      "id": "ci-0039-4c2a-9a7e-000000000039",
+      "name": "Read the new message",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        660,
+        -20
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "getAll",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Message received').item.json.data.conversation_id }}"
+        },
+        "returnAll": false,
+        "limit": 1,
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "n-0040-4c2a-9a7e-000000000040",
       "name": "AI agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        700,
+        900,
         0
       ],
       "parameters": {
         "promptType": "define",
-        "text": "={{ $('Message received').item.json.data.messages.map(m => m.text_body).filter(Boolean).join('\\n') }}",
+        "text": "={{ $json.text_body }}",
         "options": {
           "systemMessage": "You help customers of our store with their orders over WhatsApp. Look up orders in Shopify by the customer's email or order number. Reply in the customer's language, short and friendly, using the Ciarem tools: send text, or buttons when the customer must choose. If they want a refund or are upset, transfer the conversation to the Support team."
         }
       }
     },
     {
-      "id": "n-0040-4c2a-9a7e-000000000040",
+      "id": "n-0041-4c2a-9a7e-000000000041",
       "name": "OpenAI",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
       "position": [
-        560,
+        760,
         260
       ],
       "parameters": {
@@ -131,12 +159,12 @@
       }
     },
     {
-      "id": "n-0041-4c2a-9a7e-000000000041",
+      "id": "n-0042-4c2a-9a7e-000000000042",
       "name": "Memory (per conversation)",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
       "position": [
-        700,
+        900,
         260
       ],
       "parameters": {
@@ -146,12 +174,12 @@
       }
     },
     {
-      "id": "n-0042-4c2a-9a7e-000000000042",
+      "id": "n-0043-4c2a-9a7e-000000000043",
       "name": "Shopify: find orders",
       "type": "n8n-nodes-base.shopifyTool",
       "typeVersion": 1,
       "position": [
-        840,
+        1040,
         260
       ],
       "parameters": {
@@ -163,12 +191,12 @@
       }
     },
     {
-      "id": "tool-0043-4c2a-9a7e-000000000043",
+      "id": "tool-0044-4c2a-9a7e-000000000044",
       "name": "Ciarem: reply",
       "type": "@ciarem/n8n-nodes-ciarem.ciaremTool",
       "typeVersion": 1,
       "position": [
-        980,
+        1180,
         260
       ],
       "parameters": {
@@ -193,12 +221,12 @@
       }
     },
     {
-      "id": "tool-0044-4c2a-9a7e-000000000044",
+      "id": "tool-0045-4c2a-9a7e-000000000045",
       "name": "Ciarem: buttons",
       "type": "@ciarem/n8n-nodes-ciarem.ciaremTool",
       "typeVersion": 1,
       "position": [
-        1120,
+        1320,
         260
       ],
       "parameters": {
@@ -235,12 +263,12 @@
       }
     },
     {
-      "id": "tool-0045-4c2a-9a7e-000000000045",
+      "id": "tool-0046-4c2a-9a7e-000000000046",
       "name": "Ciarem: hand to Support",
       "type": "@ciarem/n8n-nodes-ciarem.ciaremTool",
       "typeVersion": 1,
       "position": [
-        1260,
+        1460,
         260
       ],
       "parameters": {
@@ -288,6 +316,17 @@
       ]
     },
     "Handled by this bot?": {
+      "main": [
+        [
+          {
+            "node": "Read the new message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the new message": {
       "main": [
         [
           {

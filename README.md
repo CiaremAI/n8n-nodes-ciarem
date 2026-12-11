@@ -63,13 +63,13 @@ Records are picked from a list or by ID. Read operations return a short version 
 
 ## Trigger
 
-The **Ciarem Trigger** node starts a workflow when something happens in Ciarem: a message arrives, is sent or fails, a contact is created or changes stage, a conversation is assigned, tagged, handed off by the AI or closed, a WhatsApp form (Flow) is completed, and more. Choose the events in **Events**, or **All Events** to also receive ones added to Ciarem later.
+The **Ciarem Trigger** node starts a workflow when something happens in Ciarem: a message arrives or fails, a contact is created or changes stage, a conversation is assigned, tagged, handed off by the AI or closed, a WhatsApp form (Flow) is completed, and more. Choose the events in **Events**, or **All Events** to also receive ones added to Ciarem later.
 
 When the workflow is activated, the node registers a webhook in Ciarem, and it removes it when the workflow is deactivated. Every request is checked against Ciarem's signature.
 
 - Ciarem only sends to public HTTPS addresses. On a self-hosted n8n, set `WEBHOOK_URL` to the public HTTPS address of your instance.
 - Each active workflow with a Ciarem Trigger uses one of your organization's webhooks. If you reach the limit, remove unused ones in Ciarem under **Settings > Webhooks**.
-- **Message Received** includes the message itself, with the conversation and contact IDs.
+- **Message Received** carries the conversation and contact IDs. Use **Message > Get Many** with the conversation ID to read the message.
 
 ## Usage
 

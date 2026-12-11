@@ -6,7 +6,7 @@
   },
   "nodes": [
     {
-      "id": "note-0095-4c2a-9a7e-000000000095",
+      "id": "note-0097-4c2a-9a7e-000000000097",
       "name": "Guide",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -21,7 +21,7 @@
       }
     },
     {
-      "id": "n-0097-4c2a-9a7e-000000000097",
+      "id": "n-0099-4c2a-9a7e-000000000099",
       "name": "New product (Shopify)",
       "type": "n8n-nodes-base.shopifyTrigger",
       "typeVersion": 1,
@@ -32,10 +32,10 @@
       "parameters": {
         "topic": "products/create"
       },
-      "webhookId": "wh-0096-4c2a-9a7e-000000000096"
+      "webhookId": "wh-0098-4c2a-9a7e-000000000098"
     },
     {
-      "id": "ci-0098-4c2a-9a7e-000000000098",
+      "id": "ci-0100-4c2a-9a7e-000000000100",
       "name": "VIP customers",
       "type": "@ciarem/n8n-nodes-ciarem.ciarem",
       "typeVersion": 1,
@@ -61,7 +61,7 @@
       }
     },
     {
-      "id": "ci-0099-4c2a-9a7e-000000000099",
+      "id": "ci-0101-4c2a-9a7e-000000000101",
       "name": "Announce (template with photo)",
       "type": "@ciarem/n8n-nodes-ciarem.ciarem",
       "typeVersion": 1,
@@ -108,7 +108,7 @@
       }
     },
     {
-      "id": "tr-0100-4c2a-9a7e-000000000100",
+      "id": "tr-0102-4c2a-9a7e-000000000102",
       "name": "Customer picked an option",
       "type": "@ciarem/n8n-nodes-ciarem.ciaremTrigger",
       "typeVersion": 1,
@@ -116,7 +116,7 @@
         0,
         320
       ],
-      "webhookId": "wh-0101-4c2a-9a7e-000000000101",
+      "webhookId": "wh-0103-4c2a-9a7e-000000000103",
       "parameters": {
         "events": [
           "messages.inbound"
@@ -130,7 +130,7 @@
       }
     },
     {
-      "id": "ci-0102-4c2a-9a7e-000000000102",
+      "id": "ci-0104-4c2a-9a7e-000000000104",
       "name": "Send product photo",
       "type": "@ciarem/n8n-nodes-ciarem.ciarem",
       "typeVersion": 1,
@@ -160,7 +160,7 @@
       }
     },
     {
-      "id": "ci-0103-4c2a-9a7e-000000000103",
+      "id": "ci-0105-4c2a-9a7e-000000000105",
       "name": "Send sizes (list)",
       "type": "@ciarem/n8n-nodes-ciarem.ciarem",
       "typeVersion": 1,
@@ -208,7 +208,7 @@
       }
     },
     {
-      "id": "ci-0104-4c2a-9a7e-000000000104",
+      "id": "ci-0106-4c2a-9a7e-000000000106",
       "name": "Assign a salesperson (AI keeps helping)",
       "type": "@ciarem/n8n-nodes-ciarem.ciarem",
       "typeVersion": 1,
