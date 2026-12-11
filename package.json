@@ -38,7 +38,8 @@
 			"dist/credentials/CiaremApi.credentials.js"
 		],
 		"nodes": [
-			"dist/nodes/Ciarem/Ciarem.node.js"
+			"dist/nodes/Ciarem/Ciarem.node.js",
+			"dist/nodes/CiaremTrigger/CiaremTrigger.node.js"
 		]
 	},
 	"devDependencies": {
