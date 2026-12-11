@@ -24,9 +24,12 @@ export const contactGetManyDescription: INodeProperties[] = [
 					type: 'generic',
 					properties: {
 						continue: '={{ !!$response.body.next_cursor }}',
+						// n8n replaces the whole query string with this one, so every
+						// filter of the original request must be repeated here.
 						request: {
 							qs: {
-								cursor: '={{ $response.body.next_cursor }}',
+								q: '={{ $request.qs.q }}',
+								cursor: '={{ $response.body?.next_cursor }}',
 							},
 						},
 					},
