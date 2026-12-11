@@ -6,6 +6,7 @@ import type {
 } from 'n8n-workflow';
 import {
 	cursorPagination,
+	idempotencyKey,
 	listProperties,
 	simplifyOutput,
 	simplifyProperty,
@@ -100,15 +101,6 @@ async function buildSendBody(
 		...(extra.channelId ? { channel_id: extra.channelId } : {}),
 		recipients: recipient,
 	};
-
-	// A retry of the same item returns the first broadcast and does not send twice.
-	const executionId = this.getExecutionId();
-	if (executionId) {
-		requestOptions.headers = {
-			...requestOptions.headers,
-			'Idempotency-Key': `n8n-${executionId}-${this.getNode().id}-${this.getItemIndex()}`,
-		};
-	}
 	return requestOptions;
 }
 
@@ -148,7 +140,7 @@ export const templateDescription: INodeProperties[] = [
 				description: 'Send an approved WhatsApp template to a contact or a phone number',
 				routing: {
 					request: { method: 'POST' },
-					send: { preSend: [buildSendBody] },
+					send: { preSend: [buildSendBody, idempotencyKey] },
 					output: { postReceive: [simplifyOutput(SIMPLE_BROADCAST_FIELDS)] },
 				},
 			},

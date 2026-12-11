@@ -312,6 +312,15 @@ export const contactDescription: INodeProperties[] = [
 				routing: query('created_to', '={{ $value ? String($value).slice(0, 10) : undefined }}'),
 			},
 			{
+				displayName: 'Email',
+				name: 'email',
+				type: 'string',
+				placeholder: 'e.g. nathan@example.com',
+				default: '',
+				description: 'Only the contact with exactly this email, ignoring case',
+				routing: query('email'),
+			},
+			{
 				displayName: 'Funnel Stage Names or IDs',
 				name: 'funnelStageIds',
 				type: 'multiOptions',
@@ -339,6 +348,15 @@ export const contactDescription: INodeProperties[] = [
 				description:
 					'Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 				routing: query('owner_member_id'),
+			},
+			{
+				displayName: 'Phone',
+				name: 'phone',
+				type: 'string',
+				placeholder: 'e.g. +573001234567',
+				default: '',
+				description: 'Only the contact with exactly this phone number, in international format',
+				routing: query('phone'),
 			},
 			{
 				displayName: 'Sort By',

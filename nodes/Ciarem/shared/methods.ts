@@ -13,11 +13,7 @@ type ListBody = { items: IDataObject[]; next_cursor: string | null };
 // Lists are read both while filling in the node and while it runs.
 type Caller = ILoadOptionsFunctions | IExecuteSingleFunctions;
 
-async function list(
-	this: Caller,
-	url: string,
-	qs: IDataObject = {},
-): Promise<ListBody> {
+async function list(this: Caller, url: string, qs: IDataObject = {}): Promise<ListBody> {
 	return (await this.helpers.httpRequestWithAuthentication.call(this, 'ciaremApi', {
 		baseURL: BASE_URL,
 		url,
@@ -28,11 +24,15 @@ async function list(
 }
 
 /** Every page of a short, organization-configured list (members, stages, properties). */
-export async function listAll(this: Caller, url: string): Promise<IDataObject[]> {
+export async function listAll(
+	this: Caller,
+	url: string,
+	qs: IDataObject = {},
+): Promise<IDataObject[]> {
 	const items: IDataObject[] = [];
 	let cursor: string | undefined;
 	do {
-		const body = await list.call(this, url, { limit: 100, ...(cursor ? { cursor } : {}) });
+		const body = await list.call(this, url, { ...qs, limit: 100, ...(cursor ? { cursor } : {}) });
 		items.push(...body.items);
 		cursor = body.next_cursor ?? undefined;
 	} while (cursor);
@@ -160,6 +160,30 @@ export const loadOptions = {
 			.map((member) => ({ name: memberName(member), value: text(member.email) }));
 	},
 
+	async getTeams(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+		return (await listAll.call(this, '/teams')).map((team) => ({
+			name: text(team.name),
+			value: text(team.id),
+			description: text(team.description) || undefined,
+		}));
+	},
+
+	async getConversationTags(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+		return (await listAll.call(this, '/conversation-tags')).map((tag) => ({
+			name: text(tag.name),
+			value: text(tag.id),
+			description: text(tag.description) || undefined,
+		}));
+	},
+
+	// Only a published Flow can be sent.
+	async getPublishedFlows(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+		return (await listAll.call(this, '/flows', { status: 'PUBLISHED' })).map((flow) => ({
+			name: text(flow.name),
+			value: text(flow.id),
+		}));
+	},
+
 	async getFunnelStages(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 		return (await listAll.call(this, '/funnel-stages')).map((stage) => ({
 			name: text(stage.name),
@@ -178,15 +202,11 @@ export const loadOptions = {
 	async getTemplateVariables(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 		const templateId = this.getCurrentNodeParameter('templateId', { extractValue: true });
 		if (typeof templateId !== 'string' || !templateId) return [];
-		const requirements = (await this.helpers.httpRequestWithAuthentication.call(
-			this,
-			'ciaremApi',
-			{
-				baseURL: BASE_URL,
-				url: `/templates/${encodeURIComponent(templateId)}/send-requirements`,
-				json: true,
-			},
-		)) as { variables?: string[] };
+		const requirements = (await this.helpers.httpRequestWithAuthentication.call(this, 'ciaremApi', {
+			baseURL: BASE_URL,
+			url: `/templates/${encodeURIComponent(templateId)}/send-requirements`,
+			json: true,
+		})) as { variables?: string[] };
 		return (requirements.variables ?? []).map((name) => ({ name, value: name }));
 	},
 };

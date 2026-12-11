@@ -1,6 +1,6 @@
 {
 	"name": "@ciarem/n8n-nodes-ciarem",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "n8n community node for Ciarem, a customer messaging CRM with a shared inbox for WhatsApp, Instagram, Messenger, web chat and email, and AI agents",
 	"license": "MIT",
 	"homepage": "https://ciarem.ai",

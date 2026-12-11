@@ -25,19 +25,32 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 - Create: add a contact, including its custom properties.
 - Delete: delete a contact permanently.
 - Get: get a single contact.
-- Get Many: list contacts, with a search by name, email or phone and filters for country, origin, funnel stage, owner and creation date.
+- Get Many: list contacts, with a search by name, email or phone, an exact match on phone or email, and filters for country, origin, funnel stage, owner and creation date.
 - Update: change fields of a contact, including its custom properties.
 
 **Conversation**
 
+- Add Tags, Set Tags, Remove Tag: change the conversation's tags.
 - Assign: assign a conversation to a member, and choose whether the AI keeps answering.
-- Get: get a single conversation.
+- Get: get a single conversation, with its AI summary and when its 24-hour WhatsApp window closes.
 - Get Many: list conversations, most recent first, filtered by status, assignee or contact.
+- Pause AI: stop the AI and hand the conversation to the team.
+- Resolve: close the conversation.
+- Resume AI: hand the conversation back to the AI.
+- Transfer to Team: give the conversation to a team, whose assignment rules pick a member.
 - Unassign: remove the member a conversation is assigned to.
 
 **Message**
 
+- Add Note: add an internal note the team sees; it is never sent to the contact.
 - Get Many: get the messages of a conversation.
+- Send Buttons: send a message with up to three reply buttons.
+- Send File: send an image, video, audio or document from a public link.
+- Send List: send a WhatsApp message that opens a list of options.
+- Send Text: send a text message.
+- Send WhatsApp Flow: send a WhatsApp form the contact fills in. Each send is tracked, so **WhatsApp Flow Completed** in the trigger tells you who answered.
+
+On WhatsApp, Instagram and Messenger, messages go out only within 24 hours of the contact's last message. Outside that window, send a WhatsApp template; a template with a Flow button sends a form at any time.
 
 **WhatsApp Template**
 
@@ -49,13 +62,13 @@ Records are picked from a list or by ID. Read operations return a short version 
 
 ## Trigger
 
-The **Ciarem Trigger** node starts a workflow when something happens in Ciarem: a message arrives, a contact is created or changes stage, a conversation is assigned or closed, a WhatsApp form (Flow) is completed, and more. Choose the events in **Events**, or **All Events** to also receive ones added to Ciarem later.
+The **Ciarem Trigger** node starts a workflow when something happens in Ciarem: a message arrives, is sent or fails, a contact is created or changes stage, a conversation is assigned, tagged, handed off by the AI or closed, a WhatsApp form (Flow) is completed, and more. Choose the events in **Events**, or **All Events** to also receive ones added to Ciarem later.
 
 When the workflow is activated, the node registers a webhook in Ciarem, and it removes it when the workflow is deactivated. Every request is checked against Ciarem's signature.
 
 - Ciarem only sends to public HTTPS addresses. On a self-hosted n8n, set `WEBHOOK_URL` to the public HTTPS address of your instance.
 - Each active workflow with a Ciarem Trigger uses one of your organization's webhooks. If you reach the limit, remove unused ones in Ciarem under **Settings > Webhooks**.
-- **Message Received** carries the conversation and contact IDs. Use **Message > Get Many** with the conversation ID to read the message.
+- **Message Received** includes the message itself, with the conversation and contact IDs.
 
 ## Usage
 

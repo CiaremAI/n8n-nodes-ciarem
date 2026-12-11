@@ -3,9 +3,28 @@ import type {
 	IDataObject,
 	IExecutePaginationFunctions,
 	IExecuteSingleFunctions,
+	IHttpRequestOptions,
 	INodeExecutionData,
 	INodeProperties,
 } from 'n8n-workflow';
+
+/**
+ * Makes a send safe to retry: the API returns the first result for a repeated
+ * key instead of sending twice. The key is the execution, node and item.
+ */
+export async function idempotencyKey(
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	const executionId = this.getExecutionId();
+	if (executionId) {
+		requestOptions.headers = {
+			...requestOptions.headers,
+			'Idempotency-Key': `n8n-${executionId}-${this.getNode().id}-${this.getItemIndex()}`,
+		};
+	}
+	return requestOptions;
+}
 
 type ListBody = { items?: IDataObject[]; next_cursor?: string | null };
 

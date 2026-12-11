@@ -103,6 +103,12 @@ export class CiaremTrigger implements INodeType {
 						description: 'Every event, including ones added to Ciarem later',
 					},
 					{
+						name: 'Automation Step',
+						value: 'automation.step',
+						description:
+							"An automation's Call Webhook step ran. It arrives only when the automation names this webhook.",
+					},
+					{
 						name: 'Catalog Deleted',
 						value: 'catalog.deleted',
 					},
@@ -151,6 +157,11 @@ export class CiaremTrigger implements INodeType {
 						value: 'contact.updated',
 					},
 					{
+						name: 'Conversation AI Handoff',
+						value: 'conversation.ai_handoff',
+						description: 'The AI handed the conversation to the team',
+					},
+					{
 						name: 'Conversation Assigned',
 						value: 'conversation.assigned',
 					},
@@ -163,10 +174,33 @@ export class CiaremTrigger implements INodeType {
 						value: 'conversation.created',
 					},
 					{
+						name: 'Conversation Tagged',
+						value: 'conversation.tagged',
+					},
+					{
+						name: 'Conversation Unassigned',
+						value: 'conversation.unassigned',
+						description: 'The conversation lost its assignee',
+					},
+					{
+						name: 'Conversation Untagged',
+						value: 'conversation.untagged',
+					},
+					{
+						name: 'Message Failed',
+						value: 'messages.failed',
+						description: 'A message to the contact failed',
+					},
+					{
 						name: 'Message Received',
 						value: 'messages.inbound',
+						description: 'A contact sent a message. The event includes the message itself.',
+					},
+					{
+						name: 'Message Sent',
+						value: 'messages.outbound',
 						description:
-							'A contact sent a message. The event carries the conversation and contact IDs; read the text with Message > Get Many.',
+							'A message went out to the contact, from the team, the AI, a template or the API',
 					},
 					{
 						name: 'WhatsApp Flow Completed',
