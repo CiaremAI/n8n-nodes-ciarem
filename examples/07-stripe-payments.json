@@ -1,0 +1,417 @@
+{
+  "name": "Ciarem · Stripe: recover failed payments, thank paying customers",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "note-0074-4c2a-9a7e-000000000074",
+      "name": "Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -380
+      ],
+      "parameters": {
+        "content": "## Recover failed payments on WhatsApp\n**Stripe + Ciarem.**\n1. **Payment failed:** the customer gets a template with a \"Pay now\" button that opens Stripe's hosted invoice, and is tagged *Payment failed* on the contact.\n2. **Payment received:** if the 24-hour WhatsApp window is open (`window_expires_at`), a free text thank-you goes out in the open conversation; otherwise a thank-you template.\n\n**Before you start:** templates `pago_fallido` (URL button) and `pago_recibido`; a contact property `billing_status`.\n\n**Native in Ciarem:** a property change (`billing_status`) can start a Ciarem automation, for example a second reminder three days later, without n8n.",
+        "width": 800,
+        "height": 290
+      }
+    },
+    {
+      "id": "n-0076-4c2a-9a7e-000000000076",
+      "name": "Payment failed (Stripe)",
+      "type": "n8n-nodes-base.stripeTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "events": [
+          "invoice.payment_failed"
+        ]
+      },
+      "webhookId": "wh-0075-4c2a-9a7e-000000000075"
+    },
+    {
+      "id": "ci-0077-4c2a-9a7e-000000000077",
+      "name": "Find by email",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "resource": "contact",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 1,
+        "q": "",
+        "filters": {
+          "email": "={{ $json.data.object.customer_email }}"
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "ci-0078-4c2a-9a7e-000000000078",
+      "name": "Mark billing status",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "resource": "contact",
+        "operation": "update",
+        "contactId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "updateFields": {},
+        "customProperties": {
+          "property": [
+            {
+              "key": "billing_status",
+              "value": "payment_failed"
+            }
+          ]
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0079-4c2a-9a7e-000000000079",
+      "name": "Send \"pay now\" (template)",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "resource": "template",
+        "operation": "send",
+        "templateId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sendTo": "contact",
+        "recipientContactId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "variables": {
+          "variable": [
+            {
+              "name": "1",
+              "value": "={{ $json.first_name }}"
+            },
+            {
+              "name": "2",
+              "value": "={{ ($('Payment failed (Stripe)').item.json.data.object.amount_due / 100).toFixed(2) + ' ' + $('Payment failed (Stripe)').item.json.data.object.currency.toUpperCase() }}"
+            }
+          ]
+        },
+        "additionalFields": {
+          "urlSuffixes": {
+            "button": [
+              {
+                "name": "0",
+                "value": "={{ $('Payment failed (Stripe)').item.json.data.object.hosted_invoice_url.split('/').pop() }}"
+              }
+            ]
+          }
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "n-0081-4c2a-9a7e-000000000081",
+      "name": "Payment received (Stripe)",
+      "type": "n8n-nodes-base.stripeTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "events": [
+          "invoice.payment_succeeded"
+        ]
+      },
+      "webhookId": "wh-0080-4c2a-9a7e-000000000080"
+    },
+    {
+      "id": "ci-0082-4c2a-9a7e-000000000082",
+      "name": "Find by email ",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "resource": "contact",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 1,
+        "q": "",
+        "filters": {
+          "email": "={{ $json.data.object.customer_email }}"
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "ci-0083-4c2a-9a7e-000000000083",
+      "name": "Latest conversation",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "resource": "conversation",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 1,
+        "filters": {
+          "contactId": "={{ $json.id }}",
+          "status": [
+            "open"
+          ]
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n-0084-4c2a-9a7e-000000000084",
+      "name": "Window open?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.window_expires_at }}",
+              "rightValue": "={{ $now.toISO() }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "afterOrEquals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ci-0085-4c2a-9a7e-000000000085",
+      "name": "Thank you (free text)",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        880,
+        220
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendText",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "text": "¡Recibimos tu pago! Gracias 🙌",
+        "options": {},
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0086-4c2a-9a7e-000000000086",
+      "name": "Thank you (template)",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        880,
+        400
+      ],
+      "parameters": {
+        "resource": "template",
+        "operation": "send",
+        "templateId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sendTo": "contact",
+        "recipientContactId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Find by email ').item.json.id }}"
+        },
+        "variables": {
+          "variable": [
+            {
+              "name": "1",
+              "value": "={{ $('Find by email ').item.json.first_name }}"
+            }
+          ]
+        },
+        "additionalFields": {},
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Payment failed (Stripe)": {
+      "main": [
+        [
+          {
+            "node": "Find by email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find by email": {
+      "main": [
+        [
+          {
+            "node": "Mark billing status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark billing status": {
+      "main": [
+        [
+          {
+            "node": "Send \"pay now\" (template)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payment received (Stripe)": {
+      "main": [
+        [
+          {
+            "node": "Find by email ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find by email ": {
+      "main": [
+        [
+          {
+            "node": "Latest conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Latest conversation": {
+      "main": [
+        [
+          {
+            "node": "Window open?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window open?": {
+      "main": [
+        [
+          {
+            "node": "Thank you (free text)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Thank you (template)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

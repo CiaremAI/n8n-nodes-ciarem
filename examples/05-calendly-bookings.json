@@ -1,0 +1,457 @@
+{
+  "name": "Ciarem · Calendly: booking confirmations, reminders with buttons, rescheduling",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "note-0047-4c2a-9a7e-000000000047",
+      "name": "Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -400
+      ],
+      "parameters": {
+        "content": "## Bookings that confirm themselves\n**Calendly + Ciarem.**\n1. A booking sends a confirmation template right away, then a reminder **24 hours before** with two quick replies: *Confirm* and *Reschedule*.\n2. When the customer taps a button, Ciarem fires **Message Received**: *Confirm* tags the conversation, *Reschedule* replies with your rescheduling link and hands the chat to the team.\n\n**Before you start:** templates `cita_confirmada` and `recordatorio_cita` (two quick-reply buttons); tags *Confirmed* and *Reschedule*; Calendly asks for the invitee's phone.\n\n**Native in Ciarem:** with Google or Outlook calendars you don't need this recipe: Ciarem's AI books, reschedules and confirms appointments itself, and the *Before a meeting* automation sends reminders. Use it when bookings happen in Calendly.",
+        "width": 820,
+        "height": 300
+      }
+    },
+    {
+      "id": "n-0049-4c2a-9a7e-000000000049",
+      "name": "Booking created (Calendly)",
+      "type": "n8n-nodes-base.calendlyTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "events": [
+          "invitee.created"
+        ]
+      },
+      "webhookId": "wh-0048-4c2a-9a7e-000000000048"
+    },
+    {
+      "id": "ci-0050-4c2a-9a7e-000000000050",
+      "name": "Find by email",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "resource": "contact",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 1,
+        "q": "",
+        "filters": {
+          "email": "={{ $json.payload.email }}"
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "ci-0051-4c2a-9a7e-000000000051",
+      "name": "Send confirmation",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "resource": "template",
+        "operation": "send",
+        "templateId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sendTo": "contact",
+        "recipientContactId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "variables": {
+          "variable": [
+            {
+              "name": "1",
+              "value": "={{ $('Booking created (Calendly)').item.json.payload.name }}"
+            },
+            {
+              "name": "2",
+              "value": "={{ DateTime.fromISO($('Booking created (Calendly)').item.json.payload.scheduled_event.start_time).setLocale('es').toFormat('cccc d LLL, HH:mm') }}"
+            }
+          ]
+        },
+        "additionalFields": {},
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "n-0053-4c2a-9a7e-000000000053",
+      "name": "Wait until 24 h before",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "resume": "specificTime",
+        "dateTime": "={{ DateTime.fromISO($('Booking created (Calendly)').item.json.payload.scheduled_event.start_time).minus({ hours: 24 }).toISO() }}"
+      },
+      "webhookId": "wait-0052-4c2a-9a7e-000000000052"
+    },
+    {
+      "id": "ci-0054-4c2a-9a7e-000000000054",
+      "name": "Send reminder (Confirm / Reschedule)",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "resource": "template",
+        "operation": "send",
+        "templateId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sendTo": "contact",
+        "recipientContactId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Find by email').item.json.id }}"
+        },
+        "variables": {
+          "variable": [
+            {
+              "name": "1",
+              "value": "={{ $('Booking created (Calendly)').item.json.payload.name }}"
+            }
+          ]
+        },
+        "additionalFields": {},
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "tr-0055-4c2a-9a7e-000000000055",
+      "name": "Customer replied",
+      "type": "@ciarem/n8n-nodes-ciarem.ciaremTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        320
+      ],
+      "webhookId": "wh-0056-4c2a-9a7e-000000000056",
+      "parameters": {
+        "events": [
+          "messages.inbound"
+        ]
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0057-4c2a-9a7e-000000000057",
+      "name": "Read the reply",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        220,
+        320
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "getAll",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.data.conversation_id }}"
+        },
+        "returnAll": false,
+        "limit": 1,
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "n-0058-4c2a-9a7e-000000000058",
+      "name": "Which button?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        320
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "Confirm",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.text_body }}",
+                    "rightValue": "Confirm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "Reschedule",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.text_body }}",
+                    "rightValue": "Reschedule",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ci-0059-4c2a-9a7e-000000000059",
+      "name": "Tag: Confirmed",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        700,
+        220
+      ],
+      "parameters": {
+        "resource": "conversation",
+        "operation": "addTags",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Customer replied').item.json.data.conversation_id }}"
+        },
+        "tagIds": []
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0060-4c2a-9a7e-000000000060",
+      "name": "Send rescheduling link",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        700,
+        420
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendText",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Customer replied').item.json.data.conversation_id }}"
+        },
+        "text": "No problem! Pick a new time here: https://calendly.com/YOUR-LINK 🙌",
+        "options": {},
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0061-4c2a-9a7e-000000000061",
+      "name": "Hand to the team",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        920,
+        420
+      ],
+      "parameters": {
+        "resource": "conversation",
+        "operation": "pauseAi",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Customer replied').item.json.data.conversation_id }}"
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Booking created (Calendly)": {
+      "main": [
+        [
+          {
+            "node": "Find by email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find by email": {
+      "main": [
+        [
+          {
+            "node": "Send confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send confirmation": {
+      "main": [
+        [
+          {
+            "node": "Wait until 24 h before",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait until 24 h before": {
+      "main": [
+        [
+          {
+            "node": "Send reminder (Confirm / Reschedule)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer replied": {
+      "main": [
+        [
+          {
+            "node": "Read the reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the reply": {
+      "main": [
+        [
+          {
+            "node": "Which button?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which button?": {
+      "main": [
+        [
+          {
+            "node": "Tag: Confirmed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send rescheduling link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send rescheduling link": {
+      "main": [
+        [
+          {
+            "node": "Hand to the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

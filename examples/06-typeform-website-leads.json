@@ -1,0 +1,358 @@
+{
+  "name": "Ciarem · Typeform: reply to website leads in seconds, qualify on WhatsApp",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "note-0062-4c2a-9a7e-000000000062",
+      "name": "Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -400
+      ],
+      "parameters": {
+        "content": "## Reply to every website lead in seconds\n**Typeform + Ciarem + Google Sheets.**\n1. Someone fills your website form: they become a Ciarem contact (origin *Web*, the form saved on the contact), get a welcome template whose button opens a **qualification WhatsApp Flow**, and are logged in Google Sheets.\n2. When they submit the WhatsApp form: budget ≥ 1,000 goes to the *Sales* team with a note; smaller budgets stay with the AI, tagged *Nurture*.\n\n**Before you start:** template `bienvenida_lead` with a Flow button; the published qualification Flow with a `budget` field; contact property `lead_form`; a *Sales* team and a *Nurture* tag. Map your form's questions in **Create contact**.\n\n**Native in Ciarem:** Facebook, Instagram and TikTok lead forms need no n8n: Ciarem creates the contact and sends an auto-reply template by itself (Settings > Integrations).",
+        "width": 820,
+        "height": 300
+      }
+    },
+    {
+      "id": "n-0064-4c2a-9a7e-000000000064",
+      "name": "New form answer (Typeform)",
+      "type": "n8n-nodes-base.typeformTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "formId": "",
+        "simplifyAnswers": true,
+        "onlyAnswers": true
+      },
+      "webhookId": "wh-0063-4c2a-9a7e-000000000063"
+    },
+    {
+      "id": "ci-0065-4c2a-9a7e-000000000065",
+      "name": "Create contact",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "resource": "contact",
+        "operation": "create",
+        "firstName": "={{ $json[\"What is your name?\"]?.split(\" \")[0] }}",
+        "lastName": "={{ $json[\"What is your name?\"]?.split(\" \").slice(1).join(\" \") }}",
+        "email": "={{ $json[\"What is your email?\"] }}",
+        "phone": "={{ $json[\"What is your WhatsApp number?\"] }}",
+        "additionalFields": {
+          "origin": "WEB"
+        },
+        "customProperties": {
+          "property": [
+            {
+              "key": "lead_form",
+              "value": "Website contact form"
+            }
+          ]
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0066-4c2a-9a7e-000000000066",
+      "name": "Send welcome + form (template)",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        440,
+        -100
+      ],
+      "parameters": {
+        "resource": "template",
+        "operation": "send",
+        "templateId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sendTo": "contact",
+        "recipientContactId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "variables": {
+          "variable": [
+            {
+              "name": "1",
+              "value": "={{ $json.first_name }}"
+            }
+          ]
+        },
+        "additionalFields": {},
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "n-0067-4c2a-9a7e-000000000067",
+      "name": "Log lead (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        440,
+        100
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "tr-0068-4c2a-9a7e-000000000068",
+      "name": "Qualification form answered",
+      "type": "@ciarem/n8n-nodes-ciarem.ciaremTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        340
+      ],
+      "webhookId": "wh-0069-4c2a-9a7e-000000000069",
+      "parameters": {
+        "events": [
+          "whatsapp_flow.completed"
+        ]
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "n-0070-4c2a-9a7e-000000000070",
+      "name": "Route by budget",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        220,
+        340
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "Sales",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ Number($json.data.response?.budget ?? 0) }}",
+                    "rightValue": "1000",
+                    "operator": {
+                      "type": "string",
+                      "operation": "gte"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Nurture"
+        }
+      }
+    },
+    {
+      "id": "ci-0071-4c2a-9a7e-000000000071",
+      "name": "Transfer to Sales team",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        480,
+        260
+      ],
+      "parameters": {
+        "resource": "conversation",
+        "operation": "transferToTeam",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Qualification form answered').item.json.data.conversation_id }}"
+        },
+        "teamId": "",
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0072-4c2a-9a7e-000000000072",
+      "name": "Note: qualified",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        700,
+        260
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "addNote",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Qualification form answered').item.json.data.conversation_id }}"
+        },
+        "text": "={{ 'Qualified by form. Budget: ' + $('Qualification form answered').item.json.data.response?.budget }}",
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0073-4c2a-9a7e-000000000073",
+      "name": "Tag: Nurture",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        480,
+        440
+      ],
+      "parameters": {
+        "resource": "conversation",
+        "operation": "addTags",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Qualification form answered').item.json.data.conversation_id }}"
+        },
+        "tagIds": []
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New form answer (Typeform)": {
+      "main": [
+        [
+          {
+            "node": "Create contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create contact": {
+      "main": [
+        [
+          {
+            "node": "Send welcome + form (template)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log lead (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qualification form answered": {
+      "main": [
+        [
+          {
+            "node": "Route by budget",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by budget": {
+      "main": [
+        [
+          {
+            "node": "Transfer to Sales team",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tag: Nurture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transfer to Sales team": {
+      "main": [
+        [
+          {
+            "node": "Note: qualified",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

@@ -1,5 +1,9 @@
 import { NodeConnectionTypes, type INodeType, type INodeTypeDescription } from 'n8n-workflow';
 import { contactDescription } from './resources/contact';
+import { conversationDescription } from './resources/conversation';
+import { messageDescription } from './resources/message';
+import { templateDescription } from './resources/template';
+import { BASE_URL, listSearch, loadOptions } from './shared/methods';
 
 export class Ciarem implements INodeType {
 	description: INodeTypeDescription = {
@@ -8,8 +12,9 @@ export class Ciarem implements INodeType {
 		icon: { light: 'file:ciarem.png', dark: 'file:ciarem.png' },
 		group: ['transform'],
 		version: 1,
-		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-		description: 'Work with contacts and conversations in Ciarem',
+		subtitle:
+			'={{ ({ getAll: "get many" }[$parameter["operation"]] ?? $parameter["operation"]) + ": " + $parameter["resource"] }}',
+		description: 'Work with contacts, conversations and WhatsApp templates in Ciarem',
 		defaults: {
 			name: 'Ciarem',
 		},
@@ -18,11 +23,13 @@ export class Ciarem implements INodeType {
 		outputs: [NodeConnectionTypes.Main],
 		credentials: [{ name: 'ciaremApi', required: true }],
 		requestDefaults: {
-			baseURL: 'https://api.ciarem.ai/v1',
+			baseURL: BASE_URL,
 			headers: {
 				Accept: 'application/json',
 				'Content-Type': 'application/json',
 			},
+			// The API reads a list filter as a repeated key: status=open&status=resolved.
+			arrayFormat: 'repeat',
 		},
 		properties: [
 			{
@@ -31,14 +38,19 @@ export class Ciarem implements INodeType {
 				type: 'options',
 				noDataExpression: true,
 				options: [
-					{
-						name: 'Contact',
-						value: 'contact',
-					},
+					{ name: 'Contact', value: 'contact' },
+					{ name: 'Conversation', value: 'conversation' },
+					{ name: 'Message', value: 'message' },
+					{ name: 'WhatsApp Template', value: 'template' },
 				],
 				default: 'contact',
 			},
 			...contactDescription,
+			...conversationDescription,
+			...messageDescription,
+			...templateDescription,
 		],
 	};
+
+	methods = { listSearch, loadOptions };
 }

@@ -1,0 +1,296 @@
+{
+  "name": "Ciarem · Shopify: announce a new product, take orders from a WhatsApp list",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "note-0097-4c2a-9a7e-000000000097",
+      "name": "Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -400
+      ],
+      "parameters": {
+        "content": "## Announce a new product to your best customers\n**Shopify + Ciarem.**\n1. A product is published in Shopify. Contacts tagged as VIP customers (funnel stage *Customer*) get a template with the product photo.\n2. When someone replies, the conversation gets the product **photo** and a **list** of sizes to pick from; the pick comes back as their reply, and the conversation is assigned to a salesperson while the AI keeps helping.\n\n**Before you start:** template `nuevo_producto` (image header); a funnel stage *Customer*.\n\n**Native in Ciarem:** a one-off launch can be a Ciarem broadcast to the *Customer* column. n8n makes it automatic for every new product.",
+        "width": 820,
+        "height": 300
+      }
+    },
+    {
+      "id": "n-0099-4c2a-9a7e-000000000099",
+      "name": "New product (Shopify)",
+      "type": "n8n-nodes-base.shopifyTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "topic": "products/create"
+      },
+      "webhookId": "wh-0098-4c2a-9a7e-000000000098"
+    },
+    {
+      "id": "ci-0100-4c2a-9a7e-000000000100",
+      "name": "VIP customers",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "resource": "contact",
+        "operation": "getAll",
+        "returnAll": true,
+        "q": "",
+        "filters": {
+          "funnelStageIds": []
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0101-4c2a-9a7e-000000000101",
+      "name": "Announce (template with photo)",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "resource": "template",
+        "operation": "send",
+        "templateId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sendTo": "contact",
+        "recipientContactId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "variables": {
+          "variable": [
+            {
+              "name": "1",
+              "value": "={{ $json.first_name }}"
+            },
+            {
+              "name": "2",
+              "value": "={{ $('New product (Shopify)').item.json.title }}"
+            }
+          ]
+        },
+        "additionalFields": {
+          "headerMediaUrl": "={{ $('New product (Shopify)').item.json.image?.src }}"
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "tr-0102-4c2a-9a7e-000000000102",
+      "name": "Customer picked an option",
+      "type": "@ciarem/n8n-nodes-ciarem.ciaremTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        320
+      ],
+      "webhookId": "wh-0103-4c2a-9a7e-000000000103",
+      "parameters": {
+        "events": [
+          "messages.inbound"
+        ]
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0104-4c2a-9a7e-000000000104",
+      "name": "Send product photo",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        220,
+        320
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMedia",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.data.conversation_id }}"
+        },
+        "url": "https://YOUR-STORE.com/new-product.jpg",
+        "options": {
+          "caption": "Así se ve en persona 😍"
+        },
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0105-4c2a-9a7e-000000000105",
+      "name": "Send sizes (list)",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        440,
+        320
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendList",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Customer picked an option').item.json.data.conversation_id }}"
+        },
+        "body": "¿Qué talla quieres?",
+        "button": "Ver tallas",
+        "rows": {
+          "row": [
+            {
+              "title": "S",
+              "description": "",
+              "id": "size_s"
+            },
+            {
+              "title": "M",
+              "description": "",
+              "id": "size_m"
+            },
+            {
+              "title": "L",
+              "description": "",
+              "id": "size_l"
+            }
+          ]
+        },
+        "options": {},
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    },
+    {
+      "id": "ci-0106-4c2a-9a7e-000000000106",
+      "name": "Assign a salesperson (AI keeps helping)",
+      "type": "@ciarem/n8n-nodes-ciarem.ciarem",
+      "typeVersion": 1,
+      "position": [
+        660,
+        320
+      ],
+      "parameters": {
+        "resource": "conversation",
+        "operation": "assign",
+        "conversationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Customer picked an option').item.json.data.conversation_id }}"
+        },
+        "memberEmail": "",
+        "keepAi": true,
+        "simplify": true
+      },
+      "credentials": {
+        "ciaremApi": {
+          "id": "",
+          "name": "Ciarem account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New product (Shopify)": {
+      "main": [
+        [
+          {
+            "node": "VIP customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "VIP customers": {
+      "main": [
+        [
+          {
+            "node": "Announce (template with photo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer picked an option": {
+      "main": [
+        [
+          {
+            "node": "Send product photo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send product photo": {
+      "main": [
+        [
+          {
+            "node": "Send sizes (list)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send sizes (list)": {
+      "main": [
+        [
+          {
+            "node": "Assign a salesperson (AI keeps helping)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
