@@ -37,3 +37,30 @@ jobs:
 
       - name: Run build
         run: 'npm run build'
+
+      # Main publishes the version in package.json, so a pull request that
+      # changes what ships must raise it above npm's (see publish.yml).
+      - name: Check the version was raised
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --quiet --depth=1 origin "$BASE"
+          code=$(git diff --name-only "$BASE" HEAD -- nodes credentials)
+          manifest_before=$(git show "$BASE:package.json" | jq -S 'del(.devDependencies)')
+          manifest_after=$(jq -S 'del(.devDependencies)' package.json)
+          if [ -z "$code" ] && [ "$manifest_before" = "$manifest_after" ]; then
+            echo "Nothing that ships in the package changed."
+            exit 0
+          fi
+          repo_version=$(jq -r .version package.json)
+          latest=$(npm view "$(jq -r .name package.json)" version 2>/dev/null || true)
+          ahead=$(node -e '
+            const [repo, latest] = process.argv.slice(1).map((v) => v.split(".").map(Number));
+            const i = repo.findIndex((n, k) => n !== latest[k]);
+            console.log(i >= 0 && repo[i] > latest[i]);
+          ' "$repo_version" "${latest:-0.0.0}")
+          if [ "$ahead" != "true" ]; then
+            echo "::error file=package.json::This changes what ships, so raise \"version\" in package.json above $latest (npm) and add a CHANGELOG.md entry."
+            exit 1
+          fi
