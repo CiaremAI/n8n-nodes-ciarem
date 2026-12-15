@@ -13,13 +13,9 @@
 # published to npm, tagged with its version and given a GitHub release.
 # Merges that only touch dev dependencies, CI or docs publish nothing.
 #
-# The version is chosen here, not committed back to the repository:
-#   - if "version" in package.json is higher than the latest version on npm,
-#     that version is published (bump it in a pull request for a minor or
-#     major release);
-#   - otherwise the latest version on npm gets a patch bump.
-# So "version" in package.json is a floor and can lag behind npm. The git tags
-# and the GitHub releases record what was published from which commit.
+# The version published is always "version" in package.json, so the repository
+# matches npm (n8n's review checks this). A pull request that changes what ships
+# must raise it; CI fails the pull request otherwise.
 #
 # To publish main as it is (the first release, or a retry after a failure),
 # run this workflow by hand from the Actions tab, on main.
@@ -98,20 +94,20 @@ jobs:
 
           # Empty when the package has never been published.
           latest=$(npm view "$name" version 2>/dev/null || true)
+          ahead=$(node -e '
+            const [repo, latest] = process.argv.slice(1).map((v) => v.split(".").map(Number));
+            const i = repo.findIndex((n, k) => n !== latest[k]);
+            console.log(i >= 0 && repo[i] > latest[i]);
+          ' "$repo_version" "${latest:-0.0.0}")
+          if [ "$ahead" != "true" ]; then
+            echo "::warning::package.json is at $repo_version and npm at $latest: raise the version in package.json to publish."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
 
-          # The version in package.json when it is ahead of npm, otherwise a
-          # patch bump of the latest version on npm.
-          version=$(node -e '
-            const [repo, latest] = process.argv.slice(1);
-            const parse = (v) => v.split(".").map(Number);
-            const [a, b] = [parse(repo), parse(latest || "0.0.0")];
-            const ahead = a[0] !== b[0] ? a[0] > b[0] : a[1] !== b[1] ? a[1] > b[1] : a[2] > b[2];
-            console.log(!latest || ahead ? repo : [b[0], b[1], b[2] + 1].join("."));
-          ' "$repo_version" "$latest")
-
-          echo "package.json: $repo_version, npm: ${latest:-not published}, publishing: $version"
+          echo "package.json: $repo_version, npm: ${latest:-not published}, publishing: $repo_version"
           echo "publish=true" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "version=$repo_version" >> "$GITHUB_OUTPUT"
 
   publish:
     name: Publish to npm
@@ -139,11 +135,6 @@ jobs:
 
       - name: Install dependencies
         run: 'npm ci'
-
-      - name: Set the version
-        env:
-          VERSION: ${{ needs.check.outputs.version }}
-        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
 
       - name: Release
         # In CI, `npm run release` lints, builds and publishes with provenance.
