@@ -17,9 +17,12 @@ Ciarem is a customer messaging CRM with a shared inbox for WhatsApp, Instagram, 
 
 ## Installation
 
-Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) in the n8n community nodes documentation.
+n8n has verified this node, so you can install it from inside n8n, on n8n Cloud or on a self-hosted instance:
 
-On a self-hosted n8n 3.0 or later, set `N8N_UNVERIFIED_PACKAGES_ENABLED=true` before you install it: from 3.0, n8n only installs community nodes it has verified unless you allow others, and this one is still in n8n's review.
+1. Open a workflow, open the nodes panel and search for **Ciarem**.
+2. Open it and select **Install node**. Only the instance owner or an admin can do this.
+
+On a self-hosted instance you can also install `@ciarem/n8n-nodes-ciarem` by hand: see the [installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) in the n8n community nodes documentation.
 
 ## Operations
 
