@@ -15,9 +15,9 @@
         -400
       ],
       "parameters": {
-        "content": "## Reply to every website lead in seconds\n**Typeform + Ciarem + Google Sheets.**\n1. Someone fills your website form: they become a Ciarem contact (origin *Web*, the form saved on the contact), get a welcome template whose button opens a **qualification WhatsApp Flow**, and are logged in Google Sheets.\n2. When they submit the WhatsApp form: budget ≥ 1,000 goes to the *Sales* team with a note; smaller budgets stay with the AI, tagged *Nurture*.\n\n**Before you start:** template `bienvenida_lead` with a Flow button; the published qualification Flow with a `budget` field; contact property `lead_form`; a *Sales* team and a *Nurture* tag. Map your form's questions in **Create contact**.\n\n**Native in Ciarem:** Facebook, Instagram and TikTok lead forms need no n8n: Ciarem creates the contact and sends an auto-reply template by itself (Settings > Integrations).",
+        "content": "## Reply to every website lead in seconds\n**Typeform + Ciarem + Google Sheets.**\n1. Someone fills your website form: they become a Ciarem contact (origin *Web*, the form saved on the contact), get a welcome template whose button opens a **qualification WhatsApp Flow**, and are logged in Google Sheets.\n2. When they submit the WhatsApp form: budget ≥ 1,000 goes to the *Sales* team with a note; smaller budgets stay with the AI, tagged *Nurture*.\n\n**Before you start:** template `bienvenida_lead` with a Flow button; the published qualification Flow, with the budget as its first question (type *Number*): answers arrive as `f1`, `f2`… in the order you added the questions; contact property `lead_form`; a *Sales* team and a *Nurture* tag. Map your form's questions in **Create contact**.\n\n**Native in Ciarem:** Facebook, Instagram and TikTok lead forms need no n8n: Ciarem creates the contact and sends an auto-reply template by itself (Settings > Integrations).",
         "width": 820,
-        "height": 300
+        "height": 320
       }
     },
     {
@@ -187,10 +187,10 @@
                 "combinator": "and",
                 "conditions": [
                   {
-                    "leftValue": "={{ Number($json.data.response?.budget ?? 0) }}",
-                    "rightValue": "1000",
+                    "leftValue": "={{ Number($json.data.answers.f1 ?? 0) }}",
+                    "rightValue": 1000,
                     "operator": {
-                      "type": "string",
+                      "type": "number",
                       "operation": "gte"
                     }
                   }
@@ -249,7 +249,7 @@
           "mode": "id",
           "value": "={{ $('Qualification form answered').item.json.data.conversation_id }}"
         },
-        "text": "={{ 'Qualified by form. Budget: ' + $('Qualification form answered').item.json.data.response?.budget }}",
+        "text": "={{ 'Qualified by form. Budget: ' + $('Qualification form answered').item.json.data.answers.f1 }}",
         "simplify": true
       },
       "credentials": {

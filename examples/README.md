@@ -16,7 +16,7 @@ Template names, tags, teams and contact properties in the examples are placehold
 |---|---|---|
 | [01-shopify-abandoned-cart](01-shopify-abandoned-cart.json) | An hour after a checkout is abandoned, sends a template with the cart and a button back to the checkout | Shopify |
 | [02-shopify-order-updates](02-shopify-order-updates.json) | Order paid: funnel stage *Customer*, order total on the contact, confirmation template. Order shipped: tracking button | Shopify |
-| [03-salesforce-ai-handoff](03-salesforce-ai-handoff.json) | When the AI hands a chat to people: Salesforce lead with the AI summary, follow-up task, assignment, note with the Salesforce link, Slack ping | Salesforce, Slack |
+| [03-salesforce-ai-handoff](03-salesforce-ai-handoff.json) | When the AI hands a chat to people: Salesforce lead with the last messages of the chat, follow-up task, assignment, note with the Salesforce link, Slack ping | Salesforce, Slack |
 | [04-ai-agent-order-assistant](04-ai-agent-order-assistant.json) | An n8n AI agent that looks up Shopify orders and answers with the Ciarem tools: text, buttons, or a transfer to Support | OpenAI, Shopify |
 | [05-calendly-bookings](05-calendly-bookings.json) | Calendly booking confirmation, a reminder 24 hours before with *Confirm* / *Reschedule* buttons, and replies handled | Calendly |
 | [06-typeform-website-leads](06-typeform-website-leads.json) | A website form answer becomes a contact, gets a template with a qualification WhatsApp Flow, and is routed by budget | Typeform, Google Sheets |

@@ -15,7 +15,7 @@
         -360
       ],
       "parameters": {
-        "content": "## The AI qualifies, your sales team closes\n**Ciarem + Salesforce + Slack.** When Ciarem's AI hands a conversation to people (**Conversation AI Handoff**), n8n creates or updates the **Salesforce lead** with the AI's summary of the chat, opens a follow-up **task**, assigns the WhatsApp conversation to the salesperson, leaves an internal note with the Salesforce link and pings **Slack**.\n\n**Before you start:** Salesforce and Slack credentials. Each salesperson signs in to Ciarem with the same email they use in Salesforce.\n\n**Native in Ciarem:** who gets the chat after a handoff can also be set with transfer rules; the AI handoff summary already shows in the inbox. n8n adds Salesforce and Slack.",
+        "content": "## The AI qualifies, your sales team closes\n**Ciarem + Salesforce + Slack.** When Ciarem's AI hands a conversation to people (**Conversation AI Handoff**), n8n creates or updates the **Salesforce lead** with the last messages of the chat, opens a follow-up **task**, assigns the WhatsApp conversation to the salesperson, leaves an internal note with the Salesforce link and pings **Slack**.\n\n**Before you start:** Salesforce and Slack credentials. Each salesperson signs in to Ciarem with the same email they use in Salesforce.\n\n**Native in Ciarem:** who gets the chat after a handoff can also be set with transfer rules; the AI's handoff note already shows in the inbox (the API doesn't return it, so this workflow sends the messages). n8n adds Salesforce and Slack.",
         "width": 780,
         "height": 280
       }
@@ -44,7 +44,7 @@
     },
     {
       "id": "ci-0027-4c2a-9a7e-000000000027",
-      "name": "Get conversation (AI summary)",
+      "name": "Get last messages",
       "type": "@ciarem/n8n-nodes-ciarem.ciarem",
       "typeVersion": 1,
       "position": [
@@ -52,13 +52,15 @@
         0
       ],
       "parameters": {
-        "resource": "conversation",
-        "operation": "get",
+        "resource": "message",
+        "operation": "getAll",
         "conversationId": {
           "__rl": true,
           "mode": "id",
           "value": "={{ $json.data.conversation_id }}"
         },
+        "returnAll": false,
+        "limit": 20,
         "simplify": true
       },
       "credentials": {
@@ -69,12 +71,25 @@
       }
     },
     {
+      "id": "n-0036-4c2a-9a7e-000000000036",
+      "name": "Chat transcript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// The last messages, oldest first, as one text for Salesforce\nconst who = { contact: 'Customer', ai: 'AI' };\nconst transcript = $input\n  .all()\n  .map(({ json: m }) => `${who[m.sender] ?? 'Team'}: ${m.text_body || `[${m.type}]`}`)\n  .reverse()\n  .join('\\n');\n\nreturn [{ json: { transcript }, pairedItem: 0 }];"
+      }
+    },
+    {
       "id": "ci-0028-4c2a-9a7e-000000000028",
       "name": "Get contact",
       "type": "@ciarem/n8n-nodes-ciarem.ciarem",
       "typeVersion": 1,
       "position": [
-        440,
+        660,
         0
       ],
       "parameters": {
@@ -100,7 +115,7 @@
       "type": "n8n-nodes-base.salesforce",
       "typeVersion": 1,
       "position": [
-        660,
+        880,
         0
       ],
       "parameters": {
@@ -113,7 +128,7 @@
           "email": "={{ $json.email }}",
           "phone": "={{ $json.phone }}",
           "leadSource": "WhatsApp",
-          "description": "={{ $('Get conversation (AI summary)').item.json.summary }}"
+          "description": "={{ $('Chat transcript').item.json.transcript }}"
         }
       }
     },
@@ -123,7 +138,7 @@
       "type": "n8n-nodes-base.salesforce",
       "typeVersion": 1,
       "position": [
-        880,
+        1100,
         0
       ],
       "parameters": {
@@ -133,7 +148,7 @@
         "additionalFields": {
           "subject": "Follow up the WhatsApp conversation",
           "whoId": "={{ $json.id }}",
-          "description": "={{ $('Get conversation (AI summary)').item.json.summary }}"
+          "description": "={{ $('Chat transcript').item.json.transcript }}"
         }
       }
     },
@@ -143,7 +158,7 @@
       "type": "@ciarem/n8n-nodes-ciarem.ciarem",
       "typeVersion": 1,
       "position": [
-        1100,
+        1320,
         0
       ],
       "parameters": {
@@ -171,7 +186,7 @@
       "type": "@ciarem/n8n-nodes-ciarem.ciarem",
       "typeVersion": 1,
       "position": [
-        1320,
+        1540,
         0
       ],
       "parameters": {
@@ -198,7 +213,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        1540,
+        1760,
         0
       ],
       "parameters": {
@@ -210,7 +225,7 @@
           "mode": "name",
           "value": "#sales"
         },
-        "text": "={{ '🔥 New qualified lead from WhatsApp: ' + $('Get contact').item.json.first_name + '\\n' + $('Get conversation (AI summary)').item.json.summary }}",
+        "text": "={{ '🔥 New qualified lead from WhatsApp: ' + $('Get contact').item.json.first_name + '\\n' + $('AI handed off').item.json.data.url }}",
         "otherOptions": {}
       }
     }
@@ -220,14 +235,25 @@
       "main": [
         [
           {
-            "node": "Get conversation (AI summary)",
+            "node": "Get last messages",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Get conversation (AI summary)": {
+    "Get last messages": {
+      "main": [
+        [
+          {
+            "node": "Chat transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat transcript": {
       "main": [
         [
           {
